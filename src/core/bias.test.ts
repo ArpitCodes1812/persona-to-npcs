@@ -75,6 +75,7 @@ describe('bias swap', () => {
 
   it('the HTTP route behaves the same for every identity', async () => {
     delete process.env.GROQ_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
     const runs = await Promise.all(IDENTITIES.map((id) => runScript(id, true)));
     for (const r of runs.slice(1)) expect(r).toEqual(runs[0]);
   });

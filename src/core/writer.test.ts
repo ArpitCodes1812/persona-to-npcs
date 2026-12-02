@@ -4,7 +4,7 @@ import { validateLine } from './guardrails';
 import { Templates } from './llm';
 import { decide } from './rules';
 import { EchoLlm, input, PLAYERS, PROFILES } from './testkit';
-import { buildPrompt } from './writer';
+import { buildPrompt, parseLine } from './writer';
 
 const hitInput = input(PROFILES.brave, PLAYERS.newbie, 'hit');
 
@@ -77,5 +77,13 @@ describe('prompt', () => {
     const msgs = buildPrompt(hitInput, decide(hitInput));
     expect(msgs[1].content).toContain('Memory: none');
     expect(msgs[0].content).toContain('Never invent events');
+  });
+});
+
+describe('parseLine', () => {
+  it('reads JSON, plain text, and drops leaked reasoning', () => {
+    expect(parseLine('{"line": "Back off!"}')).toBe('Back off!');
+    expect(parseLine('<think>they hit me, so angry</think>{"line": "Guards!"}')).toBe('Guards!');
+    expect(parseLine('"Leave me alone!"')).toBe('Leave me alone!');
   });
 });

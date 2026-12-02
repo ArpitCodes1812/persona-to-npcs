@@ -57,7 +57,9 @@ export function buildPrompt(input: ReactInput, d: Decision): ChatMessage[] {
   ];
 }
 
-function parseLine(raw: string): string {
+export function parseLine(input: string): string {
+  // Reasoning models sometimes leak their thinking; only the answer counts.
+  const raw = input.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
   try {
     const obj = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) as { line?: unknown };
     if (typeof obj.line === 'string') return obj.line.trim();
@@ -81,7 +83,7 @@ export async function writeLine(
   deadline: number,
 ): Promise<Written> {
   if (llm.name === 'templates') {
-    trace.push({ step: 'fallback', detail: 'no GROQ_API_KEY set: using a safe template line' });
+    trace.push({ step: 'fallback', detail: 'no AI key set (OPENROUTER_API_KEY / GROQ_API_KEY): using a safe template line' });
     return { line: d.templateLine, source: 'template' };
   }
   const messages = buildPrompt(input, d);

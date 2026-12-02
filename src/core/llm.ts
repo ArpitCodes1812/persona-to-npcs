@@ -1,4 +1,5 @@
 import { reasoningParams, resolveGroqModel } from './groqModels';
+import { OPENROUTER_BASE, resolveOpenRouterModel } from './openrouterModels';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -6,13 +7,61 @@ export interface ChatMessage {
 }
 
 export interface LlmProvider {
-  name: 'groq' | 'templates';
+  name: 'openrouter' | 'groq' | 'templates';
   /** Resolve (if needed) and return the model id, or null for templates. */
   model(): Promise<string | null>;
   complete(messages: ChatMessage[], opts: { temperature: number; timeoutMs: number }): Promise<string>;
 }
 
-const GROQ_BASE = 'https://api.groq.com/openai/v1';
+async function chat(url: string, key: string, body: Record<string, unknown>, timeoutMs: number, extraHeaders: Record<string, string> = {}) {
+  const res = await fetch(`${url}/chat/completions`, {
+    method: 'POST',
+    signal: AbortSignal.timeout(Math.max(500, timeoutMs)),
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, ...extraHeaders },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${res.status}: ${(await res.text()).slice(0, 160)}`);
+  const data = (await res.json()) as { choices?: { message?: { content?: string | null } }[] };
+  return data.choices?.[0]?.message?.content ?? '';
+}
+
+/**
+ * OpenRouter (OpenAI-compatible). Default model: the best free NVIDIA Nemotron it currently
+ * serves. Nemotrons are reasoning models, so reasoning is kept low and out of the reply.
+ */
+class OpenRouter implements LlmProvider {
+  name = 'openrouter' as const;
+  private resolved: ReturnType<typeof resolveOpenRouterModel> | null = null;
+  constructor(private key: string, private preferred: string | undefined) {}
+
+  private info() {
+    this.resolved ??= resolveOpenRouterModel(this.preferred);
+    return this.resolved;
+  }
+
+  async model() {
+    return (await this.info()).id;
+  }
+
+  async complete(messages: ChatMessage[], opts: { temperature: number; timeoutMs: number }) {
+    const m = await this.info();
+    return chat(
+      OPENROUTER_BASE,
+      this.key,
+      {
+        model: m.id,
+        messages,
+        temperature: opts.temperature,
+        max_tokens: 1200, // reasoning tokens count too; the line itself is short
+        reasoning: { effort: 'low', exclude: true },
+        ...(m.params.includes('response_format') ? { response_format: { type: 'json_object' } } : {}),
+      },
+      opts.timeoutMs,
+      { 'X-Title': 'Living Villagers' },
+    );
+  }
+}
 
 class Groq implements LlmProvider {
   name = 'groq' as const;
@@ -26,23 +75,12 @@ class Groq implements LlmProvider {
 
   async complete(messages: ChatMessage[], opts: { temperature: number; timeoutMs: number }) {
     const model = await this.model();
-    const res = await fetch(`${GROQ_BASE}/chat/completions`, {
-      method: 'POST',
-      signal: AbortSignal.timeout(Math.max(500, opts.timeoutMs)),
-      cache: 'no-store',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.key}` },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature: opts.temperature,
-        max_tokens: 300,
-        ...reasoningParams(model),
-        response_format: { type: 'json_object' },
-      }),
-    });
-    if (!res.ok) throw new Error(`groq ${res.status}: ${(await res.text()).slice(0, 160)}`);
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    return data.choices?.[0]?.message?.content ?? '';
+    return chat(
+      'https://api.groq.com/openai/v1',
+      this.key,
+      { model, messages, temperature: opts.temperature, max_tokens: 300, ...reasoningParams(model), response_format: { type: 'json_object' } },
+      opts.timeoutMs,
+    );
   }
 }
 
@@ -59,12 +97,15 @@ export class Templates implements LlmProvider {
 
 let cached: { key: string; provider: LlmProvider } | null = null;
 
+/** OPENROUTER_API_KEY wins, then GROQ_API_KEY; with neither, template lines. */
 export function getLlm(): LlmProvider {
-  const key = process.env.GROQ_API_KEY?.trim() ?? '';
-  const preferred = process.env.GROQ_MODEL?.trim() || undefined;
-  const cacheKey = `${key}:${preferred ?? ''}`;
+  const or = process.env.OPENROUTER_API_KEY?.trim() ?? '';
+  const orModel = process.env.OPENROUTER_MODEL?.trim() || undefined;
+  const groq = process.env.GROQ_API_KEY?.trim() ?? '';
+  const groqModel = process.env.GROQ_MODEL?.trim() || undefined;
+  const cacheKey = [or, orModel, groq, groqModel].join('|');
   if (cached?.key === cacheKey) return cached.provider;
-  const provider = key ? new Groq(key, preferred) : new Templates();
+  const provider = or ? new OpenRouter(or, orModel) : groq ? new Groq(groq, groqModel) : new Templates();
   cached = { key: cacheKey, provider };
   return provider;
 }

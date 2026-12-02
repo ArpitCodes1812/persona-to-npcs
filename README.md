@@ -9,6 +9,26 @@ Every Minecraft villager gets a persona, a family and a memory, automatically. N
 - **M1 (done):** automatic traits, family tracking from real breeding events, the relative-breeding block, zombie infection/curing that keeps identity, deaths, bell-based neighbours. Works with no AI and no web API.
 - M2–M5: reactions and memory, gossip, names/backstories, web pages, release.
 
+## Web API (Next.js on Vercel)
+
+`POST /api/react` (rules decide, the AI only writes the line) · `GET /api/health`.
+
+AI key (optional; without one, villagers speak safe template lines):
+
+| Variable | Where |
+|---|---|
+| `OPENROUTER_API_KEY` | Vercel → Project → Settings → Environment Variables (Production + Preview), and `.env.local` for local dev |
+| `OPENROUTER_MODEL` (optional) | same; default is the best free NVIDIA Nemotron OpenRouter serves (`nvidia/nemotron-3.5-lightning:free` today) |
+
+`GROQ_API_KEY` / `GROQ_MODEL` also work if no OpenRouter key is set. See `.env.example`.
+After changing a variable on Vercel, redeploy. The Minecraft plugin never holds a key.
+
+```
+npm install
+npm test && npm run build
+npm run dev
+```
+
 ## Plugin (Paper 1.21.4, Java 21)
 
 ```

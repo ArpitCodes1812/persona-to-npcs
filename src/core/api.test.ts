@@ -17,6 +17,7 @@ const post = (body: unknown) =>
 describe('API', () => {
   beforeEach(() => {
     delete process.env.GROQ_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
   });
 
   it('POST /api/react returns a full reaction with CORS', async () => {

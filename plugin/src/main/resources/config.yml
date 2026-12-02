@@ -17,6 +17,31 @@ breeding:
   # A baby's traits = average of its parents' traits +/- up to this much (0..0.5).
   inheritanceVariation: 0.08
 
+reactions:
+  # How dramatic villagers are: multiplies every change in trust, fear and grudges (0..3).
+  drama: 1.0
+  # Feelings halve every this many hours (grudges take twice as long).
+  memoryHalfLifeHours: 72
+  # Minimum seconds between two spoken lines from the same villager to the same player.
+  cooldownSeconds: 4
+  # Players within this many blocks hear what a villager says.
+  hearingRadius: 16
+  # Relatives within this many blocks react when family is hurt or killed.
+  familyRange: 24
+  # Damage dealt when a hot-tempered villager fights back (0 = just a shove).
+  fightBackDamage: 1.0
+  # What a grateful, trusting villager gives back.
+  giftItem: BREAD
+
+ai:
+  # Let the AI write villagers' lines. Off = template lines only; behaviour is identical.
+  enabled: true
+  # The Living Villagers API. The rules run here in the plugin; the API only writes the words.
+  apiUrl: "https://persona-to-npcs.vercel.app"
+  timeoutSeconds: 10
+  # Server-wide cap on AI calls per minute; extra lines use templates.
+  maxCallsPerMinute: 30
+
 villages:
   # How often to read each villager's bell (villagers sharing a bell are neighbours).
   scanSeconds: 30

@@ -17,9 +17,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
-/** /lv info | family | stats | check | save | reload | selftest */
+/** /lv info | family | memory | stats | check | ping | testapi | save | reload | selftest */
 final class LvCommand implements TabExecutor {
-    private static final List<String> SUBS = List.of("info", "family", "stats", "check", "save", "reload", "selftest");
+    private static final List<String> SUBS = List.of("info", "family", "memory", "stats", "check", "ping", "testapi", "save", "reload", "selftest");
     private final LivingVillagersPlugin p;
 
     LvCommand(LivingVillagersPlugin p) {
@@ -36,6 +36,9 @@ final class LvCommand implements TabExecutor {
         switch (sub) {
             case "info" -> withTarget(s, r -> info(s, r));
             case "family" -> withTarget(s, r -> family(s, r));
+            case "memory" -> withTarget(s, r -> memory(s, r));
+            case "ping" -> p.reactions.ping(s);
+            case "testapi" -> testApi(s);
             case "stats" -> stats(s);
             case "check" -> check(s);
             case "save" -> {
@@ -118,6 +121,8 @@ final class LvCommand implements TabExecutor {
                 + dead + " dead), " + bred + " born here, " + partnered / 2 + " couples, deepest generation " + maxGen);
         msg(s, "Since start: " + p.founders + " new founders, " + p.births + " births, " + p.restored
                 + " restored, " + p.deaths + " deaths, blocked breedings " + p.blocked);
+        msg(s, "Reactions: " + p.reactions.stats());
+        msg(s, "AI lines: " + (p.rules.aiEnabled ? p.rules.apiUrl : "off (template lines)"));
         msg(s, "Registry: " + p.storeFile());
     }
 
@@ -129,6 +134,44 @@ final class LvCommand implements TabExecutor {
         }
         msg(s, problems.size() + " problems:");
         problems.stream().limit(10).forEach(x -> msg(s, "  " + x));
+    }
+
+    private void memory(CommandSender s, FamilyRecord r) {
+        if (!(s instanceof Player pl)) return;
+        org.bukkit.entity.Entity e = org.bukkit.Bukkit.getEntity(r.entity);
+        dev.livingvillagers.core.Memory m = e == null ? null : p.reactions.memory.get(e, pl.getUniqueId());
+        if (m == null) {
+            msg(s, shortId(r.id) + " has no memory of you.");
+            return;
+        }
+        msg(s, shortId(r.id) + " remembers you: trust " + m.trust + ", fear " + m.fear + ", respect " + m.respect
+                + ", grudge " + m.grudge + ", " + m.interactions + " encounters");
+        msg(s, "  Recent: " + m.events.stream().map(x -> x.type() + "->" + x.reaction()).collect(Collectors.joining(", ")));
+    }
+
+    /** Sends a sample reaction (a timid villager is hit) to the API and logs the full answer. */
+    private void testApi(CommandSender s) {
+        var in = new dev.livingvillagers.core.ReactionRules.Input("selftest-villager",
+                new Traits(0.15, 0.7, 0.3, 0.2), false, "farmer",
+                new dev.livingvillagers.core.ReactionRules.Player(5, 100, 1, true, "iron_sword", 0, 0, 1),
+                "hit", null, null, p.rules.drama, p.rules.memoryHalfLifeHours, System.currentTimeMillis());
+        var local = p.reactions.rules.decide(in);
+        msg(s, "Local rules: " + local.reaction() + " + " + local.action() + ". Asking " + p.rules.apiUrl + "/api/react ...");
+        p.reactions.api.react(p.rules.apiUrl, ApiClient.body(in), p.rules.timeoutSeconds).whenComplete((res, err) ->
+                org.bukkit.Bukkit.getScheduler().runTask(p, () -> {
+                    if (err != null) {
+                        msg(s, "testapi FAILED: " + (err.getCause() != null ? err.getCause() : err));
+                        return;
+                    }
+                    String reaction = res.get("reaction").getAsString(), action = res.get("action").getAsString();
+                    boolean agree = reaction.equals(local.reaction()) && action.equals(local.action())
+                            && res.getAsJsonObject("memory").equals(local.memory().toJson());
+                    String text = "API: " + reaction + " + " + action + " [" + res.get("source").getAsString()
+                            + (res.get("model").isJsonNull() ? "" : ", " + res.get("model").getAsString()) + "] \"" + res.get("line").getAsString()
+                            + "\" | rules agree with plugin: " + agree;
+                    msg(s, text);
+                    p.getLogger().info(text);
+                }));
     }
 
     static void msg(CommandSender s, String text) {

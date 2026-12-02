@@ -1,0 +1,128 @@
+{
+  "_comment": "Shared by the web API (TypeScript) and the plugin (Java). Rules pick a reaction; the LLM only writes the line in this tone; templates are the safe fallback. {player} is filled in by the plugin on the server, so the player's name never reaches the API. {relation} is filled in by the engine.",
+  "reactions": {
+    "stranger": {
+      "tone": "cautious first impression, polite but reserved",
+      "forbidden": ["again", "remember you", "old friend"],
+      "templates": [
+        "Haven't seen you around here before. Mind your manners, traveller.",
+        "A new face. What brings you to our village?",
+        "Hm. You're not from around here, are you?"
+      ]
+    },
+    "friendly": {
+      "tone": "warm, glad to see a trusted regular",
+      "forbidden": ["hate", "get lost", "go away", "scum"],
+      "templates": [
+        "Ah, {player}! Always good to see you.",
+        "There you are, {player}. The village is better with you around.",
+        "Welcome back, friend. Come, have a look at my wares."
+      ]
+    },
+    "recognition": {
+      "tone": "familiar, neutral, recognises the player from earlier visits",
+      "forbidden": ["hate", "scum", "never seen you"],
+      "templates": [
+        "Back again, {player}?",
+        "Oh, it's you. What do you need today?",
+        "I remember you. Go on then, what is it?"
+      ]
+    },
+    "curious": {
+      "tone": "curious and chatty, wants to know more about the player",
+      "forbidden": ["hate", "scum", "get lost"],
+      "templates": [
+        "You again! Where have you been wandering?",
+        "Tell me, traveller, what's it like beyond the hills?",
+        "Still exploring, are you? You must have stories."
+      ]
+    },
+    "trading": {
+      "tone": "businesslike and pleased with the deal",
+      "forbidden": ["hate", "scum", "get lost"],
+      "templates": [
+        "A fair trade. Pleasure doing business.",
+        "Good deal. Come back when you need more.",
+        "Done and done. You drive a decent bargain."
+      ]
+    },
+    "grateful": {
+      "tone": "thankful and touched by the gift",
+      "forbidden": ["hate", "scum", "get lost", "go away"],
+      "templates": [
+        "For me? Thank you, {player}, truly.",
+        "That's very kind of you. I won't forget it.",
+        "Oh! What a generous gift. Thank you."
+      ]
+    },
+    "suspicious": {
+      "tone": "wary, distrustful, keeps their distance",
+      "forbidden": ["friend", "welcome", "glad", "lovely"],
+      "templates": [
+        "I've heard things about you. Keep your distance.",
+        "I don't trust you. Not one bit.",
+        "Hmph. Say what you want and be on your way."
+      ]
+    },
+    "fearful": {
+      "tone": "frightened, panicking, trying to get away",
+      "forbidden": ["friend", "welcome", "glad", "lovely", "fight me"],
+      "templates": [
+        "Stay away from me! Please!",
+        "No, no, no! Leave me alone!",
+        "Help! Somebody help!"
+      ]
+    },
+    "angry": {
+      "tone": "angry and indignant, shouting for the guards",
+      "forbidden": ["friend", "welcome", "glad", "lovely", "pleasure"],
+      "templates": [
+        "Guards! Guards! This one's attacking us!",
+        "How dare you! The golems will deal with you!",
+        "You'll regret that. Guards!"
+      ]
+    },
+    "defiant": {
+      "tone": "hot-tempered and brave, standing their ground and hitting back",
+      "forbidden": ["friend", "welcome", "glad", "lovely", "please don't", "sorry"],
+      "templates": [
+        "Is that all you've got? Back off!",
+        "You picked the wrong villager to push around!",
+        "Try that again and see what happens!"
+      ]
+    },
+    "protective": {
+      "tone": "fiercely protective of family, furious",
+      "forbidden": ["friend", "welcome", "glad", "lovely", "pleasure"],
+      "templates": [
+        "Get away from {relation}!",
+        "Touch {relation} again and you'll answer to me!",
+        "Leave {relation} alone, you brute!"
+      ]
+    },
+    "grieving": {
+      "tone": "grief-stricken and bitter, mourning a family member",
+      "forbidden": ["friend", "welcome", "glad", "lovely", "pleasure", "haha"],
+      "templates": [
+        "You took {relation} from me. Leave.",
+        "I have nothing to say to you. Not after what you did.",
+        "{relation}... gone. Because of you."
+      ]
+    },
+    "resentful": {
+      "tone": "cold, holds a grudge, refuses to deal with the player",
+      "forbidden": ["friend", "welcome", "glad", "lovely", "pleasure"],
+      "templates": [
+        "I haven't forgotten what you did.",
+        "Your coin is no good here.",
+        "Go away. I won't trade with the likes of you."
+      ]
+    }
+  },
+  "relations": {
+    "child": "my child",
+    "parent": "my parent",
+    "partner": "my partner",
+    "sibling": "my sibling"
+  }
+}

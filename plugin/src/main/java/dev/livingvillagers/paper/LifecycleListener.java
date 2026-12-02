@@ -112,6 +112,7 @@ final class LifecycleListener implements Listener {
                 FamilyRecord.State state = LivingVillagersPlugin.stateOf(target);
                 p.graph.transform(r.id, target.getUniqueId(), state);
                 p.data.write(target, r);
+                p.reactions.memory.copy(src, target);
                 p.getLogger().info("Villager " + LvCommand.shortId(r.id) + " is now "
                         + (state == FamilyRecord.State.ZOMBIE ? "a zombie villager" : "cured")
                         + " (" + ev.getTransformReason().name().toLowerCase() + "); identity and family kept");

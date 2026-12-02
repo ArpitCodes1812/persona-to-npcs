@@ -27,6 +27,7 @@ import java.util.UUID;
  */
 public final class LivingVillagersPlugin extends JavaPlugin {
     WorldRules rules;
+    ReactionService reactions;
     FamilyGraph graph;
     VillagerData data;
     private FamilyStore store;
@@ -45,14 +46,16 @@ public final class LivingVillagersPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        rules = new WorldRules(getConfig());
+        rules = new WorldRules(getConfig(), getLogger());
         data = new VillagerData(this);
         World main = Bukkit.getWorlds().get(0);
         store = new FamilyStore(main.getWorldFolder().toPath(), getLogger());
         graph = store.load();
         getLogger().info("Loaded " + graph.size() + " villager records from " + store.file());
 
+        reactions = new ReactionService(this);
         getServer().getPluginManager().registerEvents(new LifecycleListener(this), this);
+        getServer().getPluginManager().registerEvents(new ReactionListener(this, reactions), this);
         LvCommand cmd = new LvCommand(this);
         PluginCommand pc = getCommand("lv");
         if (pc != null) {
@@ -70,7 +73,8 @@ public final class LivingVillagersPlugin extends JavaPlugin {
                 }
             }
         }
-        getLogger().info("Ready: " + seen + " loaded villagers have personas (" + founders + " new).");
+        getLogger().info("Ready: " + seen + " loaded villagers have personas (" + founders + " new). AI lines: "
+                + (rules.aiEnabled ? rules.apiUrl : "off (template lines)"));
         scheduleTasks();
     }
 
@@ -84,7 +88,7 @@ public final class LivingVillagersPlugin extends JavaPlugin {
 
     void reloadRules() {
         reloadConfig();
-        rules = new WorldRules(getConfig());
+        rules = new WorldRules(getConfig(), getLogger());
         scheduleTasks();
     }
 

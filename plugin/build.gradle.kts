@@ -38,6 +38,8 @@ tasks.test {
 
 tasks.processResources {
     filesMatching("plugin.yml") { expand("version" to project.version) }
+    // One source of truth for reaction templates, shared with the web API.
+    from("../shared/reactions.json")
 }
 
 tasks.shadowJar {

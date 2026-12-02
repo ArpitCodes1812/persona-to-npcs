@@ -1,0 +1,15 @@
+name: LivingVillagers
+version: '${version}'
+main: dev.livingvillagers.paper.LivingVillagersPlugin
+api-version: '1.21'
+description: Every villager gets a persona, a family and a memory, automatically.
+authors: [ArpitCodes1812]
+commands:
+  lv:
+    description: Living Villagers commands (info, family, stats, check, save, reload, selftest)
+    usage: /lv <info|family|stats|check|save|reload|selftest>
+    aliases: [livingvillagers]
+    permission: livingvillagers.admin
+permissions:
+  livingvillagers.admin:
+    default: op

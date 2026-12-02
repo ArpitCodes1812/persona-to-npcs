@@ -1,0 +1,143 @@
+package dev.livingvillagers.paper;
+
+import dev.livingvillagers.core.FamilyRecord;
+import dev.livingvillagers.core.Relation;
+import dev.livingvillagers.core.Traits;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
+/** /lv info | family | stats | check | save | reload | selftest */
+final class LvCommand implements TabExecutor {
+    private static final List<String> SUBS = List.of("info", "family", "stats", "check", "save", "reload", "selftest");
+    private final LivingVillagersPlugin p;
+
+    LvCommand(LivingVillagersPlugin p) {
+        this.p = p;
+    }
+
+    static String shortId(String id) {
+        return id == null ? "?" : id.substring(0, Math.min(8, id.length()));
+    }
+
+    @Override
+    public boolean onCommand(CommandSender s, Command c, String label, String[] args) {
+        String sub = args.length == 0 ? "stats" : args[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "info" -> withTarget(s, r -> info(s, r));
+            case "family" -> withTarget(s, r -> family(s, r));
+            case "stats" -> stats(s);
+            case "check" -> check(s);
+            case "save" -> {
+                p.saveAsync();
+                msg(s, "Saving the family registry to " + p.storeFile());
+            }
+            case "reload" -> {
+                p.reloadRules();
+                msg(s, "World rules reloaded from config.yml.");
+            }
+            case "selftest" -> new SelfTest(p, s).run();
+            default -> msg(s, "Usage: /lv <" + String.join("|", SUBS) + ">");
+        }
+        return true;
+    }
+
+    private void withTarget(CommandSender s, java.util.function.Consumer<FamilyRecord> then) {
+        if (!(s instanceof Player pl)) {
+            msg(s, "Look at a villager in-game to use this.");
+            return;
+        }
+        Entity t = pl.getTargetEntity(10);
+        if (t == null || !LivingVillagersPlugin.isVillagerLike(t)) {
+            msg(s, "Look at a villager (within 10 blocks).");
+            return;
+        }
+        then.accept(p.ensure((LivingEntity) t));
+    }
+
+    private void info(CommandSender s, FamilyRecord r) {
+        Traits t = r.traits;
+        msg(s, "Villager " + shortId(r.id) + " · " + r.state.name().toLowerCase() + " · generation " + r.generation
+                + (r.isFounder() ? " (founder)" : ""));
+        msg(s, String.format(Locale.ROOT, "Bravery %.2f  Friendliness %.2f  Greed %.2f  Temper %.2f",
+                t.bravery(), t.friendliness(), t.greed(), t.temper()));
+        msg(s, "Village bell: " + (r.village == null ? "none yet" : r.village)
+                + " · neighbours " + p.graph.neighbours(r.id).size());
+    }
+
+    private void family(CommandSender s, FamilyRecord r) {
+        msg(s, "Family of " + shortId(r.id) + ":");
+        msg(s, "  Parents: " + (r.isFounder() ? "none (founder)" : names(r.parents())));
+        msg(s, "  Partner: " + (r.partner == null ? "none" : name(r.partner))
+                + (r.formerPartners.isEmpty() ? "" : " · former: " + names(r.formerPartners)));
+        msg(s, "  Children: " + (r.children.isEmpty() ? "none" : names(r.children)));
+        List<String> sib = new ArrayList<>();
+        for (FamilyRecord o : p.graph.siblings(r.id)) {
+            sib.add(name(o.id) + (p.graph.relation(r.id, o.id) == Relation.HALF_SIBLING ? " (half)" : ""));
+        }
+        msg(s, "  Siblings: " + (sib.isEmpty() ? "none" : String.join(", ", sib)));
+    }
+
+    private String name(String id) {
+        FamilyRecord r = p.graph.get(id);
+        if (r == null) return shortId(id) + " (unknown)";
+        return shortId(id) + switch (r.state) {
+            case DEAD -> " (dead)";
+            case ZOMBIE -> " (zombie)";
+            default -> "";
+        };
+    }
+
+    private String names(List<String> ids) {
+        return ids.stream().map(this::name).collect(Collectors.joining(", "));
+    }
+
+    private void stats(CommandSender s) {
+        int alive = 0, zombies = 0, dead = 0, bred = 0, partnered = 0, maxGen = 0;
+        for (FamilyRecord r : p.graph.all()) {
+            switch (r.state) {
+                case ALIVE -> alive++;
+                case ZOMBIE -> zombies++;
+                case DEAD -> dead++;
+            }
+            if (!r.isFounder()) bred++;
+            if (r.partner != null) partnered++;
+            maxGen = Math.max(maxGen, r.generation);
+        }
+        msg(s, "Living Villagers: " + p.graph.size() + " known (" + alive + " alive, " + zombies + " zombie, "
+                + dead + " dead), " + bred + " born here, " + partnered / 2 + " couples, deepest generation " + maxGen);
+        msg(s, "Since start: " + p.founders + " new founders, " + p.births + " births, " + p.restored
+                + " restored, " + p.deaths + " deaths, blocked breedings " + p.blocked);
+        msg(s, "Registry: " + p.storeFile());
+    }
+
+    private void check(CommandSender s) {
+        List<String> problems = p.graph.validate();
+        if (problems.isEmpty()) {
+            msg(s, "Family registry OK: every link points both ways (" + p.graph.size() + " villagers).");
+            return;
+        }
+        msg(s, problems.size() + " problems:");
+        problems.stream().limit(10).forEach(x -> msg(s, "  " + x));
+    }
+
+    static void msg(CommandSender s, String text) {
+        s.sendMessage(Component.text(text, NamedTextColor.GOLD));
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command c, String label, String[] args) {
+        if (args.length != 1) return List.of();
+        return SUBS.stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+    }
+}

@@ -1,0 +1,29 @@
+# Living Villagers: world rules.
+# Every villager gets a persona and a family automatically; these rules shape how they behave.
+# After editing, run /lv reload (or restart the server).
+
+breeding:
+  # Cancel breeding between parent and child, and between full siblings.
+  blockRelatives: true
+  # Also cancel breeding between half-siblings (one shared parent).
+  blockHalfSiblings: true
+  # Also cancel breeding between grandparent and grandchild.
+  blockGrandparents: true
+  # A villager with a living partner within partnerRange blocks won't breed with someone else.
+  preferExistingPartners: true
+  partnerRange: 64
+  # After a blocked attempt, the pair waits this long (vanilla's own post-breeding cooldown is 300).
+  cooldownAfterBlockSeconds: 300
+  # A baby's traits = average of its parents' traits +/- up to this much (0..0.5).
+  inheritanceVariation: 0.08
+
+villages:
+  # How often to read each villager's bell (villagers sharing a bell are neighbours).
+  scanSeconds: 30
+
+storage:
+  # How often the family registry (world/livingvillagers/family.json) is saved.
+  saveSeconds: 300
+
+# Log every new villager and print stack traces for skipped events.
+debug: false

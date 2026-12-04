@@ -77,6 +77,17 @@ describe('prompt', () => {
     const msgs = buildPrompt(hitInput, decide(hitInput));
     expect(msgs[1].content).toContain('Memory: none');
     expect(msgs[0].content).toContain('Never invent events');
+    expect(msgs[1].content).toContain('Heard about the player: nothing.');
+  });
+
+  it('lists only the deeds the villager saw or heard, and says which', () => {
+    const inp = input(PROFILES.average, { ...PLAYERS.killer, knowledge: [{ deed: 'killed_villager', how: 'heard', hops: 2 }, { deed: 'gift', how: 'saw', hops: 0 }] }, 'interact');
+    const user = buildPrompt(inp, decide(inp))[1].content;
+    expect(user).toContain('they killed a villager (only a rumour)');
+    expect(user).toContain('they gave a villager a gift (you saw it yourself)');
+    expect(user).not.toContain('hurt a child');
+    // Hidden stats are never turned into facts for the model.
+    expect(user).not.toMatch(/villagersKilled|killed 4|4 villagers/);
   });
 });
 

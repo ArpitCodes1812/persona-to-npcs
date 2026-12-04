@@ -18,6 +18,10 @@ export const PLAYERS: Record<string, PlayerInput> = {
   newbie: { level: 0, healthPct: 100, armorTier: 0, holdingWeapon: false, reputation: 0, stats: { villagersKilled: 0, villagersHit: 0 } },
   knight: { level: 35, healthPct: 90, armorTier: 4, holdingWeapon: true, heldItem: 'diamond_sword', reputation: 0, stats: { villagersKilled: 0, villagersHit: 0 } },
   killer: { level: 20, healthPct: 70, armorTier: 3, holdingWeapon: true, heldItem: 'iron_axe', reputation: -40, stats: { villagersKilled: 4, villagersHit: 9 } },
+  infamous: { level: 12, healthPct: 100, armorTier: 1, holdingWeapon: false, reputation: -70, stats: { villagersKilled: 2, villagersHit: 3 } },
+  hero: { level: 25, healthPct: 100, armorTier: 3, holdingWeapon: false, reputation: 55, stats: { villagersKilled: 0, villagersHit: 0 } },
+  // Killed villagers where no one saw: the stat alone must change nothing.
+  unseen: { level: 0, healthPct: 100, armorTier: 0, holdingWeapon: false, reputation: 0, stats: { villagersKilled: 5, villagersHit: 5 } },
 };
 
 export function input(

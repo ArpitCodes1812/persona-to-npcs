@@ -71,6 +71,8 @@ final class SelfTest {
         if (f != null) f.setAdult();
         check("grandparent and grandchild may not breed", f != null && breed(a, f) == null);
 
+        gossipChecks(ra, rb, rf);
+
         // Zombie infection: same identity, new entity, family intact.
         ZombieVillager z = c.zombify();
         FamilyRecord afterZ = p.graph.get(rc.id);
@@ -93,6 +95,36 @@ final class SelfTest {
                     && rc.id.equals(p.data.id(now)));
             finish();
         }, 60L);
+    }
+
+    /**
+     * Gossip over this real family, in a separate network so the world's own stories are
+     * untouched: a's story reaches its partner b in one hop and grandchild f in two, weaker each
+     * time, and b then meets the player with suspicion.
+     */
+    private void gossipChecks(FamilyRecord ra, FamilyRecord rb, FamilyRecord rf) {
+        var d = p.rules.gossip;
+        var rules = new dev.livingvillagers.core.GossipRules(d.retellFactor(), Math.max(2, d.maxHops()), d.minStrength(),
+                d.halfLifeHours(), 50, d.worldRange(), d.maxRumors());
+        var n = new dev.livingvillagers.core.GossipNetwork();
+        java.util.UUID stranger = java.util.UUID.randomUUID();
+        long now = System.currentTimeMillis();
+        n.witness(ra.id, stranger, dev.livingvillagers.core.Deed.KILLED_VILLAGER, "", now, rules);
+        n.tick(p.graph, rules, now, new java.util.Random(1));
+        var b = n.knowledge(rb.id);
+        check("gossip: partner hears a witness's story (1 retelling, weaker)",
+                b.size() == 1 && b.get(0).hops() == 1 && b.get(0).strength() < 100);
+        boolean early = rf == null || n.knowledge(rf.id).isEmpty();
+        n.tick(p.graph, rules, now, new java.util.Random(2));
+        var f = rf == null ? List.<dev.livingvillagers.core.Rumor>of() : n.knowledge(rf.id);
+        check("gossip: grandchild hears it one round later, weaker still",
+                early && f.size() == 1 && f.get(0).hops() == 2 && f.get(0).strength() < b.get(0).strength());
+        int rep = n.reputation(rb.id, rb.village, stranger, p.graph, "w", 0, 0, now, rules);
+        var in = new dev.livingvillagers.core.ReactionRules.Input(rb.id, rb.traits, false, "none",
+                new dev.livingvillagers.core.ReactionRules.Player(0, 100, 0, false, null, rep, 0, 0),
+                "interact", null, null, p.rules.drama, p.rules.memoryHalfLifeHours, now);
+        check("gossip: hearsay makes a first meeting suspicious (reputation " + rep + ")",
+                rep < 0 && rep >= -100 && "suspicious".equals(p.reactions.rules.decide(in).reaction()));
     }
 
     private void finish() {

@@ -1,6 +1,7 @@
 package dev.livingvillagers.paper;
 
 import dev.livingvillagers.core.BreedingRules;
+import dev.livingvillagers.core.GossipRules;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -23,6 +24,13 @@ final class WorldRules {
     final double familyRange;
     final double fightBackDamage;
     final Material giftItem;
+
+    // Witnesses and gossip
+    final boolean gossipEnabled;
+    final GossipRules gossip;
+    final int gossipIntervalSeconds;
+    final double witnessRange;
+    final boolean tradersCarryGossip;
 
     // AI line writer
     final boolean aiEnabled;
@@ -55,6 +63,19 @@ final class WorldRules {
             gift = Material.BREAD;
         }
         giftItem = gift;
+
+        gossipEnabled = c.getBoolean("gossip.enabled", true);
+        gossipIntervalSeconds = (int) clamp(c.getInt("gossip.intervalSeconds", 30), 5, 3600);
+        witnessRange = clamp(c.getDouble("gossip.witnessRange", 16), 1, 64);
+        tradersCarryGossip = c.getBoolean("gossip.tradersCarryGossip", true);
+        gossip = new GossipRules(
+                clamp(c.getDouble("gossip.retellFactor", 0.7), 0, 1),
+                (int) clamp(c.getInt("gossip.maxHops", 3), 0, 20),
+                clamp(c.getDouble("gossip.minStrength", 15), 0, 100),
+                clamp(c.getDouble("gossip.halfLifeHours", 48), 0, 100000),
+                (int) clamp(c.getInt("gossip.contactsPerTick", 2), 0, 50),
+                clamp(c.getDouble("gossip.worldRange", 256), 0, 100000),
+                (int) clamp(c.getInt("gossip.maxRumors", 24), 1, 200));
 
         aiEnabled = c.getBoolean("ai.enabled", true);
         apiUrl = c.getString("ai.apiUrl", "https://persona-to-npcs.vercel.app").trim();

@@ -35,6 +35,17 @@ export interface VillagerInput {
   profession?: string;
 }
 
+/** Things a player can be seen doing; mirrors plugin core/Deed.java. */
+export const DEEDS = ['killed_villager', 'hurt_child', 'hurt_villager', 'cured_villager', 'defended_village', 'gift'] as const;
+export type DeedId = (typeof DEEDS)[number];
+
+/** Something this villager saw itself or heard through gossip (hops = retellings from the witness). */
+export interface Knowledge {
+  deed: DeedId;
+  how: 'saw' | 'heard';
+  hops: number;
+}
+
 export interface PlayerInput {
   level: number;
   healthPct: number;
@@ -45,6 +56,8 @@ export interface PlayerInput {
   /** Reputation with this villager, -100..100. */
   reputation: number;
   stats: { villagersKilled: number; villagersHit: number };
+  /** What this villager saw or heard about the player: the only deeds its line may mention. */
+  knowledge?: Knowledge[];
 }
 
 export interface GameEvent {

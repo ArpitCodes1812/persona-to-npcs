@@ -12,8 +12,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.logging.Logger;
 
 /**
- * The family registry file, kept inside the main world folder
- * ({@code world/livingvillagers/family.json}) so it travels with the world.
+ * A JSON file kept inside the main world folder ({@code world/livingvillagers/<name>.json}) so it
+ * travels with the world: the family registry, and the gossip file.
  */
 final class FamilyStore {
     private final Path file;
@@ -21,8 +21,31 @@ final class FamilyStore {
     private final Object writeLock = new Object();
 
     FamilyStore(Path worldFolder, Logger log) {
-        this.file = worldFolder.resolve("livingvillagers").resolve("family.json");
+        this(worldFolder, "family", log);
+    }
+
+    FamilyStore(Path worldFolder, String name, Logger log) {
+        this.file = worldFolder.resolve("livingvillagers").resolve(name + ".json");
         this.log = log;
+    }
+
+    /** The file's text, or null if missing or unreadable (a broken file is moved aside). */
+    String readRaw() {
+        if (!Files.exists(file)) return null;
+        try {
+            return Files.readString(file, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            moveAside(e);
+            return null;
+        }
+    }
+
+    void moveAside(Exception e) {
+        log.warning("Could not read " + file + " (" + e + "); starting fresh and keeping the old file aside.");
+        String base = file.getFileName().toString().replace(".json", "");
+        try {
+            Files.move(file, file.resolveSibling(base + ".broken-" + System.currentTimeMillis() + ".json"));
+        } catch (IOException ignored) { }
     }
 
     Path file() {
@@ -48,7 +71,7 @@ final class FamilyStore {
         synchronized (writeLock) {
             try {
                 Files.createDirectories(file.getParent());
-                Path tmp = file.resolveSibling("family.json.tmp");
+                Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
                 Files.writeString(tmp, json, StandardCharsets.UTF_8);
                 try {
                     Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

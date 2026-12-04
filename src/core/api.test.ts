@@ -35,6 +35,11 @@ describe('API', () => {
     expect((await post('not json')).status).toBe(400);
     expect((await post({ ...valid, event: { type: 'dance' } })).status).toBe(400);
     expect((await post({ ...valid, villager: { ...valid.villager, traits: { ...PROFILES.timid, bravery: 7 } } })).status).toBe(400);
+    const k = (deed: string) => ({ ...valid, player: { ...valid.player, knowledge: [{ deed, how: 'heard', hops: 1 }] } });
+    expect((await post(k('stole_a_horse'))).status).toBe(400);
+    expect((await post(k('hurt_child'))).status).toBe(200);
+    const six = Array.from({ length: 6 }, () => ({ deed: 'gift', how: 'saw', hops: 0 }));
+    expect((await post({ ...valid, player: { ...valid.player, knowledge: six } })).status).toBe(400);
   });
 
   it('answers CORS preflight', () => {

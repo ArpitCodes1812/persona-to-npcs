@@ -17,9 +17,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
-/** /lv info | family | memory | stats | check | ping | testapi | save | reload | selftest */
+/** /lv info | family | memory | gossip | rep | stats | check | ping | testapi | save | reload | selftest */
 final class LvCommand implements TabExecutor {
-    private static final List<String> SUBS = List.of("info", "family", "memory", "stats", "check", "ping", "testapi", "save", "reload", "selftest");
+    private static final List<String> SUBS = List.of("info", "family", "memory", "gossip", "rep", "stats", "check", "ping", "testapi", "save", "reload", "selftest");
     private final LivingVillagersPlugin p;
 
     LvCommand(LivingVillagersPlugin p) {
@@ -37,6 +37,8 @@ final class LvCommand implements TabExecutor {
             case "info" -> withTarget(s, r -> info(s, r));
             case "family" -> withTarget(s, r -> family(s, r));
             case "memory" -> withTarget(s, r -> memory(s, r));
+            case "gossip" -> withTarget(s, r -> gossip(s, r));
+            case "rep" -> withTarget(s, r -> rep(s, r));
             case "ping" -> p.reactions.ping(s);
             case "testapi" -> testApi(s);
             case "stats" -> stats(s);
@@ -122,6 +124,7 @@ final class LvCommand implements TabExecutor {
         msg(s, "Since start: " + p.founders + " new founders, " + p.births + " births, " + p.restored
                 + " restored, " + p.deaths + " deaths, blocked breedings " + p.blocked);
         msg(s, "Reactions: " + p.reactions.stats());
+        msg(s, "Gossip: " + (p.rules.gossipEnabled ? p.gossip.stats() : "off"));
         msg(s, "AI lines: " + (p.rules.aiEnabled ? p.rules.apiUrl : "off (template lines)"));
         msg(s, "Registry: " + p.storeFile());
     }
@@ -147,6 +150,50 @@ final class LvCommand implements TabExecutor {
         msg(s, shortId(r.id) + " remembers you: trust " + m.trust + ", fear " + m.fear + ", respect " + m.respect
                 + ", grudge " + m.grudge + ", " + m.interactions + " encounters");
         msg(s, "  Recent: " + m.events.stream().map(x -> x.type() + "->" + x.reaction()).collect(Collectors.joining(", ")));
+    }
+
+    /** Everything this villager knows, about anyone: what it saw and what it heard. */
+    private void gossip(CommandSender s, FamilyRecord r) {
+        var rules = p.rules.gossip;
+        long now = System.currentTimeMillis();
+        var known = p.gossip.network.knowledge(r.id);
+        if (known.isEmpty()) {
+            msg(s, shortId(r.id) + " knows no stories.");
+            return;
+        }
+        msg(s, shortId(r.id) + " knows " + known.size() + " stor" + (known.size() == 1 ? "y" : "ies") + ":");
+        known.stream().sorted(java.util.Comparator.comparingDouble(x -> -x.strengthAt(now, rules.halfLifeHours()))).limit(10)
+                .forEach(x -> {
+                    var who = org.bukkit.Bukkit.getOfflinePlayer(x.player()).getName();
+                    msg(s, String.format(Locale.ROOT, "  %s %s %s · %s · strength %.0f · %s ago",
+                            who == null ? shortId(x.player().toString()) : who, x.deed().words,
+                            x.subject().isEmpty() ? "" : "(" + shortId(x.subject()) + ")",
+                            x.saw() ? "saw it" : "heard it, " + x.hops() + " retelling" + (x.hops() == 1 ? "" : "s") + " from a witness",
+                            x.strengthAt(now, rules.halfLifeHours()), ago(now - x.occurredAt())));
+                });
+    }
+
+    /** What this villager, its village and the wider world think of you. */
+    private void rep(CommandSender s, FamilyRecord r) {
+        if (!(s instanceof Player pl)) return;
+        var rules = p.rules.gossip;
+        long now = System.currentTimeMillis();
+        var n = p.gossip.network;
+        var at = pl.getLocation();
+        int own = n.opinion(r.id, pl.getUniqueId(), now, rules);
+        int village = n.villageOpinion(r.village, pl.getUniqueId(), p.graph, now, rules);
+        int world = n.worldReputation(pl.getUniqueId(), at.getWorld().getName(), at.getX(), at.getZ(), now, rules);
+        org.bukkit.entity.Entity e = org.bukkit.Bukkit.getEntity(r.entity);
+        int acted = e instanceof LivingEntity le ? p.gossip.reputation(r, le, pl.getUniqueId()) : 0;
+        msg(s, "Your reputation with " + shortId(r.id) + ": " + acted + " (-100..100)");
+        msg(s, "  its own view " + own + " + half its village's " + village + " + a quarter of the world's " + world + " here");
+    }
+
+    static String ago(long ms) {
+        long m = Math.max(0, ms) / 60_000;
+        if (m < 60) return m + "m";
+        if (m < 48 * 60) return (m / 60) + "h";
+        return (m / 1440) + "d";
     }
 
     /** Sends a sample reaction (a timid villager is hit) to the API and logs the full answer. */

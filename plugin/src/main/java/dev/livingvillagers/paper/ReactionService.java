@@ -70,8 +70,9 @@ final class ReactionService {
         Memory before = memory.get(v, pl.getUniqueId());
         boolean isChild = v instanceof Villager vv ? !vv.isAdult() : v instanceof ZombieVillager z && !z.isAdult();
         String profession = v instanceof Villager vv ? vv.getProfession().getKey().getKey() : "none";
+        int reputation = p.gossip.reputation(rec, v, pl.getUniqueId());
         ReactionRules.Input in = new ReactionRules.Input(rec.id, rec.traits, isChild, profession,
-                facts.build(pl, v), eventType, relation, before, p.rules.drama, p.rules.memoryHalfLifeHours,
+                facts.build(pl, reputation), eventType, relation, before, p.rules.drama, p.rules.memoryHalfLifeHours,
                 System.currentTimeMillis());
         ReactionRules.Decision d = rules.decide(in);
         memory.put(v, pl.getUniqueId(), d.memory());
@@ -81,11 +82,12 @@ final class ReactionService {
             p.getLogger().info(LvCommand.shortId(rec.id) + " <- " + eventType + (relation != null ? "(" + relation + ")" : "")
                     + ": " + d.reaction() + " + " + did + " | " + String.join("; ", d.reasons()));
         }
-        if (v instanceof Villager) speak(pl, v, in, d);
+        if (v instanceof Villager) speak(pl, v, in, d, p.gossip.about(rec, pl.getUniqueId()));
         return d;
     }
 
-    private void speak(Player pl, LivingEntity v, ReactionRules.Input in, ReactionRules.Decision d) {
+    private void speak(Player pl, LivingEntity v, ReactionRules.Input in, ReactionRules.Decision d,
+                       java.util.List<dev.livingvillagers.core.Rumor> knowledge) {
         String key = v.getUniqueId() + ":" + pl.getUniqueId();
         long now = System.currentTimeMillis();
         Long last = lastLine.get(key);
@@ -99,7 +101,9 @@ final class ReactionService {
             return;
         }
         UUID pid = pl.getUniqueId(), vid = v.getUniqueId();
-        api.react(p.rules.apiUrl, ApiClient.body(in, p.rules.timeoutSeconds), p.rules.timeoutSeconds).whenComplete((res, err) -> {
+        JsonObject body = ApiClient.body(in, p.rules.timeoutSeconds);
+        if (!knowledge.isEmpty()) body.getAsJsonObject("player").add("knowledge", GossipService.knowledgeJson(knowledge));
+        api.react(p.rules.apiUrl, body, p.rules.timeoutSeconds).whenComplete((res, err) -> {
             if (!p.isEnabled()) return;
             String line = d.templateLine();
             String source = "template";

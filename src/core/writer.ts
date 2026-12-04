@@ -1,7 +1,7 @@
 import { validateLine } from './guardrails';
 import type { ChatMessage, LlmProvider } from './llm';
 import { REACTIONS, RELATION_WORDS } from './rules';
-import type { Decision, Memory, ReactInput, TraceStep } from './types';
+import type { Decision, DeedId, Knowledge, Memory, ReactInput, TraceStep } from './types';
 
 const MAX_RETRIES = 2;
 
@@ -13,6 +13,7 @@ const SYSTEM = [
   '- If you address the player by name, write {player} literally. Never invent a name.',
   '- Base the line ONLY on the facts listed. Never invent events, places, people or history.',
   '  If memory is empty, the villager has never met the player and must not claim to know them.',
+  '  Rumours count only if listed under "Heard about the player"; say they were heard, not seen, unless seen.',
   '- Never mention or guess gender, religion, caste, race, region, nationality, age or disability.',
   '- No real-world facts, links, slurs or threats of real-world harm. In-world threats (calling the iron golems) are fine.',
   'Reply as JSON: {"line": "..."}',
@@ -26,6 +27,23 @@ const EVENT_TEXT: Record<string, string> = {
   family_hurt: 'the player just hurt {relation}, and the villager saw it',
   family_killed: 'the player killed {relation}, and the villager knows it',
 };
+
+const DEED_TEXT: Record<DeedId, string> = {
+  killed_villager: 'killed a villager',
+  hurt_child: 'hurt a child',
+  hurt_villager: 'attacked a villager',
+  cured_villager: 'cured a zombie villager',
+  defended_village: 'fought off monsters near the village',
+  gift: 'gave a villager a gift',
+};
+
+export function describeKnowledge(k: Knowledge[] | undefined): string {
+  if (!k || k.length === 0) return 'Heard about the player: nothing.';
+  const parts = k.map((x) =>
+    `they ${DEED_TEXT[x.deed]} (${x.how === 'saw' ? 'you saw it yourself' : x.hops <= 1 ? 'heard from someone who saw it' : 'only a rumour'})`,
+  );
+  return `Heard about the player (the only deeds you may mention): ${parts.join('; ')}.`;
+}
 
 function describeMemory(m: Memory): string {
   if (m.interactions <= 1) return 'Memory: none, this is the first time they meet.';
@@ -48,6 +66,8 @@ export function buildPrompt(input: ReactInput, d: Decision): ChatMessage[] {
     `What just happened: ${EVENT_TEXT[input.event.type].replace('{relation}', relation)}.`,
     `Player (gameplay facts only): level ${p.level}, armour tier ${p.armorTier}/5, ${p.holdingWeapon ? `holding a weapon (${p.heldItem ?? 'weapon'})` : 'not holding a weapon'}, health ${p.healthPct}%.`,
     describeMemory(d.memory),
+    describeKnowledge(p.knowledge),
+    `Reputation with this villager: ${p.reputation} (-100..100).`,
     `REACTION: ${d.reaction}. TONE: ${def.tone}.`,
     `Example of the right tone (do not copy): ${def.templates[0].replace('{relation}', relation)}`,
   ].join('\n');

@@ -1,20 +1,14 @@
 package dev.livingvillagers.paper;
 
-import com.destroystokyo.paper.entity.villager.Reputation;
-import com.destroystokyo.paper.entity.villager.ReputationType;
 import dev.livingvillagers.core.ReactionRules;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Statistic;
 import org.bukkit.entity.EntityType;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Villager;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
-
-import java.util.UUID;
 
 /**
  * Gameplay facts about a player, and nothing else. Name, skin, locale, IP and chat are never
@@ -32,7 +26,11 @@ final class PlayerFacts {
         p.getPersistentDataContainer().set(hitsKey, PersistentDataType.INTEGER, (n == null ? 0 : n) + 1);
     }
 
-    ReactionRules.Player build(Player p, LivingEntity villager) {
+    /**
+     * {@code reputation} comes from Living Villagers' own witnesses and gossip: what this
+     * villager saw or heard, never a hidden statistic.
+     */
+    ReactionRules.Player build(Player p, int reputation) {
         ItemStack held = p.getInventory().getItemInMainHand();
         Material m = held.getType();
         Integer hits = p.getPersistentDataContainer().get(hitsKey, PersistentDataType.INTEGER);
@@ -44,7 +42,7 @@ final class PlayerFacts {
                 armorTier(p),
                 isWeapon(m),
                 m == Material.AIR ? null : m.getKey().getKey(),
-                villager instanceof Villager v ? reputation(v, p.getUniqueId()) : 0,
+                reputation,
                 p.getStatistic(Statistic.KILL_ENTITY, EntityType.VILLAGER),
                 hits == null ? 0 : hits);
     }
@@ -68,17 +66,5 @@ final class PlayerFacts {
         String n = m.name();
         return n.endsWith("_SWORD") || n.endsWith("_AXE") || n.equals("MACE") || n.equals("TRIDENT")
                 || n.equals("BOW") || n.equals("CROSSBOW");
-    }
-
-    /** Vanilla villager gossip about this player, weighted like the game does, -100..100. */
-    static int reputation(Villager v, UUID player) {
-        Reputation r = v.getReputation(player);
-        if (r == null) return 0;
-        int score = 5 * r.getReputation(ReputationType.MAJOR_POSITIVE)
-                + r.getReputation(ReputationType.MINOR_POSITIVE)
-                + r.getReputation(ReputationType.TRADING)
-                - r.getReputation(ReputationType.MINOR_NEGATIVE)
-                - 5 * r.getReputation(ReputationType.MAJOR_NEGATIVE);
-        return Math.max(-100, Math.min(100, score));
     }
 }

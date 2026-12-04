@@ -61,6 +61,16 @@ describe('family', () => {
 });
 
 describe('everyday', () => {
+  it('reputation from gossip shapes first meetings and refusals; unwitnessed deeds change nothing', () => {
+    expect(decide(input(PROFILES.average, PLAYERS.hero, 'interact')).reaction).toBe('curious');
+    expect(decide(input(PROFILES.average, PLAYERS.unseen, 'interact'))).toEqual(decide(input(PROFILES.average, PLAYERS.newbie, 'interact')));
+    const known = { ...decide(input(PROFILES.kind, PLAYERS.newbie, 'interact')).memory, interactions: 4, trust: 10 };
+    const d = decide(input(PROFILES.kind, PLAYERS.infamous, 'trade', { memory: known }));
+    expect(d.reaction).toBe('suspicious');
+    expect(d.action).toBe('refuse_trade');
+    expect(decide(input(PROFILES.kind, PLAYERS.newbie, 'trade', { memory: known })).reaction).toBe('trading');
+  });
+
   it('first meeting is a stranger; a known villager-killer is met with suspicion', () => {
     expect(decide(input(PROFILES.average, PLAYERS.newbie, 'interact')).reaction).toBe('stranger');
     expect(decide(input(PROFILES.average, PLAYERS.killer, 'interact')).reaction).toBe('suspicious');

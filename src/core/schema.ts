@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EVENT_TYPES, REACTION_IDS, RELATIONS } from './types';
+import { DEEDS, EVENT_TYPES, REACTION_IDS, RELATIONS } from './types';
 
 const unit = z.number().finite().min(0).max(1);
 const int = (lo: number, hi: number) => z.number().finite().min(lo).max(hi);
@@ -26,6 +26,10 @@ export const reactInputSchema = z.object({
       villagersKilled: int(0, 1e9).default(0),
       villagersHit: int(0, 1e9).default(0),
     }),
+    knowledge: z
+      .array(z.object({ deed: z.enum(DEEDS), how: z.enum(['saw', 'heard']), hops: int(0, 10) }))
+      .max(5)
+      .optional(),
   }),
   event: z.object({
     type: z.enum(EVENT_TYPES),

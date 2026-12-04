@@ -33,6 +33,31 @@ reactions:
   # What a grateful, trusting villager gives back.
   giftItem: BREAD
 
+gossip:
+  # Villagers who see a player hurt, kill, cure, defend or gift remember it, and tell family
+  # and neighbours. Off = no reputation from deeds.
+  enabled: true
+  # Seconds between gossip rounds. Each round a story moves one step further.
+  intervalSeconds: 30
+  # Each round, every villager tells this many of its relatives/neighbours.
+  contactsPerTick: 2
+  # Each retelling keeps this share of the story's strength (0..1).
+  retellFactor: 0.7
+  # A story is passed on at most this many times from the witness.
+  maxHops: 3
+  # Stories weaker than this (0..100) are forgotten.
+  minStrength: 15
+  # Stories lose half their strength every this many hours.
+  halfLifeHours: 48
+  # Villagers within this many blocks, with line of sight, witness a deed.
+  witnessRange: 16
+  # World-wide reputation halves every this many blocks from where a deed happened.
+  worldRange: 256
+  # Most stories one villager keeps (the weakest are forgotten first).
+  maxRumors: 24
+  # Wandering traders pick up stories in one village and tell them in the next.
+  tradersCarryGossip: true
+
 ai:
   # Let the AI write villagers' lines. Off = template lines only; behaviour is identical.
   enabled: true
@@ -49,7 +74,7 @@ villages:
   scanSeconds: 30
 
 storage:
-  # How often the family registry (world/livingvillagers/family.json) is saved.
+  # How often family.json and gossip.json (in world/livingvillagers/) are saved.
   saveSeconds: 300
 
 # Log every new villager and print stack traces for skipped events.

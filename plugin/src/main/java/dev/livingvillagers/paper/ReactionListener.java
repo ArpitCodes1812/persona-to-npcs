@@ -1,5 +1,6 @@
 package dev.livingvillagers.paper;
 
+import dev.livingvillagers.core.Deed;
 import dev.livingvillagers.core.FamilyRecord;
 import io.papermc.paper.event.player.PlayerTradeEvent;
 import org.bukkit.Bukkit;
@@ -65,6 +66,7 @@ final class ReactionListener implements Listener {
         Player pl = thrower == null ? null : Bukkit.getPlayer(thrower);
         if (pl == null) return;
         safely(() -> {
+            if (!r.throttled(v, pl, "gift_deed", 60)) p.gossip.witness(pl, Deed.GIFT, v, v.getLocation());
             if (!r.throttled(v, pl, "gift", 3)) r.react(pl, v, "gift", null);
         });
     }
@@ -78,6 +80,10 @@ final class ReactionListener implements Listener {
             r.facts.countHit(pl);
             // A killing blow is handled as a death below, not as a hit.
             if (v.getHealth() - ev.getFinalDamage() <= 0) return;
+            // Witnesses (the victim included) remember it; repeated blows count as one deed.
+            if (!r.throttled(v, pl, "hit_deed", 30)) {
+                p.gossip.witness(pl, v.isAdult() ? Deed.HURT_VILLAGER : Deed.HURT_CHILD, v, v.getLocation());
+            }
             if (!r.throttled(v, pl, "hit", 1)) r.react(pl, v, "hit", null);
             FamilyRecord victim = p.ensure(v);
             for (Relative rel : relativesNear(victim, v)) {
@@ -94,6 +100,7 @@ final class ReactionListener implements Listener {
         safely(() -> {
             FamilyRecord victim = p.graph.byEntity(v.getUniqueId());
             if (victim == null) return;
+            p.gossip.witness(pl, Deed.KILLED_VILLAGER, v, v.getLocation());
             for (Relative rel : relativesNear(victim, v)) r.react(pl, rel.entity(), "family_killed", rel.relation());
         });
     }

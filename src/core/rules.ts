@@ -45,7 +45,8 @@ export function threatLevel(p: PlayerInput): number {
   const lvl = Math.min(1, p.level / 40) * 0.3;
   const armor = (p.armorTier / 5) * 0.3;
   const weapon = p.holdingWeapon ? 0.25 : 0;
-  const infamy = Math.min(1, p.stats.villagersKilled / 3) * 0.15;
+  // Infamy comes only from what villagers saw or heard through gossip (reputation), never from hidden stats.
+  const infamy = Math.min(1, Math.max(0, -p.reputation) / 60) * 0.15;
   return clamp(lvl + armor + weapon + infamy, 0, 1);
 }
 
@@ -92,12 +93,14 @@ function pick(input: ReactInput, m: Memory, threat: number, c: number): Pick {
       if (m.grudge >= 40) return { reaction: 'resentful', action: 'refuse_trade', reason: `grudge ${m.grudge}` };
       if (m.trust <= -25) return { reaction: 'suspicious', action: 'refuse_trade', reason: `trust ${m.trust} is low` };
       if (m.interactions === 0) {
-        if (p.stats.villagersKilled > 0 || p.reputation <= -30) {
-          return { reaction: 'suspicious', action: 'none', reason: 'first meeting with a player known to harm villagers' };
+        if (p.reputation <= -30) {
+          return { reaction: 'suspicious', action: 'none', reason: `first meeting, but has heard bad things (reputation ${p.reputation})` };
         }
         if (threat >= 0.7 && t.bravery < 0.35) return { reaction: 'fearful', action: 'none', reason: `timid villager meets a dangerous-looking stranger (threat ${threat.toFixed(2)})` };
+        if (p.reputation >= 40) return { reaction: 'curious', action: 'none', reason: `first meeting, has heard good things (reputation ${p.reputation})` };
         return { reaction: 'stranger', action: 'none', reason: 'first meeting' };
       }
+      if (p.reputation <= -50) return { reaction: 'suspicious', action: 'refuse_trade', reason: `reputation ${p.reputation} is bad` };
       const discount = m.trust >= 60 && t.greed < 0.6;
       if (event.type === 'trade') return { reaction: 'trading', action: discount ? 'discount' : 'none', reason: 'completed a trade' };
       if (m.trust >= 50) return { reaction: 'friendly', action: discount ? 'discount' : 'none', reason: `trust ${m.trust} is high` };

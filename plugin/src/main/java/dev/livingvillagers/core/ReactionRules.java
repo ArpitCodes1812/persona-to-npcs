@@ -55,7 +55,8 @@ public final class ReactionRules {
         double lvl = Math.min(1, p.level() / 40.0) * 0.3;
         double armor = (p.armorTier() / 5.0) * 0.3;
         double weapon = p.holdingWeapon() ? 0.25 : 0;
-        double infamy = Math.min(1, p.villagersKilled() / 3.0) * 0.15;
+        // Infamy comes only from what villagers saw or heard through gossip (reputation), never from hidden stats.
+        double infamy = Math.min(1, Math.max(0, -p.reputation()) / 60.0) * 0.15;
         return clamp(lvl + armor + weapon + infamy, 0, 1);
     }
 
@@ -99,12 +100,14 @@ public final class ReactionRules {
                 if (m.grudge >= 40) return new Pick("resentful", "refuse_trade", "grudge " + m.grudge);
                 if (m.trust <= -25) return new Pick("suspicious", "refuse_trade", "trust " + m.trust + " is low");
                 if (m.interactions == 0) {
-                    if (in.player().villagersKilled() > 0 || in.player().reputation() <= -30) {
-                        return new Pick("suspicious", "none", "first meeting with a player known to harm villagers");
+                    if (in.player().reputation() <= -30) {
+                        return new Pick("suspicious", "none", "first meeting, but has heard bad things (reputation " + in.player().reputation() + ")");
                     }
                     if (threat >= 0.7 && t.bravery() < 0.35) return new Pick("fearful", "none", "timid villager meets a dangerous-looking stranger");
+                    if (in.player().reputation() >= 40) return new Pick("curious", "none", "first meeting, has heard good things (reputation " + in.player().reputation() + ")");
                     return new Pick("stranger", "none", "first meeting");
                 }
+                if (in.player().reputation() <= -50) return new Pick("suspicious", "refuse_trade", "reputation " + in.player().reputation() + " is bad");
                 boolean discount = m.trust >= 60 && t.greed() < 0.6;
                 if ("trade".equals(in.eventType())) return new Pick("trading", discount ? "discount" : "none", "completed a trade");
                 if (m.trust >= 50) return new Pick("friendly", discount ? "discount" : "none", "trust " + m.trust + " is high");

@@ -28,6 +28,7 @@ import java.util.UUID;
 public final class LivingVillagersPlugin extends JavaPlugin {
     WorldRules rules;
     ReactionService reactions;
+    GossipService gossip;
     FamilyGraph graph;
     VillagerData data;
     private FamilyStore store;
@@ -53,9 +54,11 @@ public final class LivingVillagersPlugin extends JavaPlugin {
         graph = store.load();
         getLogger().info("Loaded " + graph.size() + " villager records from " + store.file());
 
+        gossip = new GossipService(this, new FamilyStore(main.getWorldFolder().toPath(), "gossip", getLogger()));
         reactions = new ReactionService(this);
         getServer().getPluginManager().registerEvents(new LifecycleListener(this), this);
         getServer().getPluginManager().registerEvents(new ReactionListener(this, reactions), this);
+        getServer().getPluginManager().registerEvents(new GossipListener(this), this);
         LvCommand cmd = new LvCommand(this);
         PluginCommand pc = getCommand("lv");
         if (pc != null) {
@@ -84,6 +87,14 @@ public final class LivingVillagersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, this::scanVillages, 100L, scan);
         long save = rules.saveSeconds * 20L;
         Bukkit.getScheduler().runTaskTimer(this, this::saveAsync, save, save);
+        long talk = rules.gossipIntervalSeconds * 20L;
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            try {
+                gossip.tick();
+            } catch (Exception ex) {
+                getLogger().warning("Gossip round skipped: " + ex);
+            }
+        }, talk, talk);
     }
 
     void reloadRules() {
@@ -95,12 +106,14 @@ public final class LivingVillagersPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (graph != null && store != null) store.write(FamilyCodec.write(graph));
+        if (gossip != null) gossip.saveNow();
     }
 
     /** Snapshot on the main thread, write the file off-thread. */
     void saveAsync() {
         String json = FamilyCodec.write(graph);
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> store.write(json));
+        gossip.saveAsync();
     }
 
     String storeFile() {

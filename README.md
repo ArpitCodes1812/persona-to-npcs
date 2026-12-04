@@ -8,7 +8,8 @@ Every Minecraft villager gets a persona, a family and a memory, automatically. N
 
 - **M1 (done):** automatic traits, family tracking from real breeding events, the relative-breeding block, zombie infection/curing that keeps identity, deaths, bell-based neighbours. Works with no AI and no web API.
 - **M2 (done):** reactions and memory. Rules in the plugin decide instantly; the API (Next.js on Vercel) writes the line with OpenRouter, with template fallback.
-- M3–M5: witnesses and gossip, names/backstories and web pages, release.
+- **M3 (done):** witnesses and gossip. Villagers who see a player hurt, kill, cure, defend or gift remember it and tell family and neighbours; stories weaken with each retelling and with time, never go more than `maxHops` from the witness, and wandering traders carry them between villages. Reputation (per villager + village + world, fading with distance and time) now drives reactions, and the AI line may mention only deeds the villager saw or heard.
+- M4–M5: names/backstories and web pages, release.
 
 ## Web API (Next.js on Vercel)
 
@@ -39,10 +40,12 @@ gradle test build        # jar: plugin/build/libs/LivingVillagers-<version>.jar
 
 Drop the jar into `plugins/`. World rules live in `plugins/LivingVillagers/config.yml`.
 
-Commands (op): `/lv info` and `/lv family` (look at a villager), `/lv stats`, `/lv check`,
+Commands (op): `/lv info`, `/lv family`, `/lv memory`, `/lv gossip` (what it knows) and `/lv rep`
+(what it thinks of you) — look at a villager; `/lv stats`, `/lv check`, `/lv ping`, `/lv testapi`,
 `/lv save`, `/lv reload`, `/lv selftest` (runs the real listeners on a throwaway family at spawn).
 
 Where data lives:
 - each villager's own record (traits, family links) in its PersistentDataContainer;
 - the cross-villager registry in `<world>/livingvillagers/family.json`, so it travels with the world.
-  If the file is lost, living villagers rebuild it from their own data.
+  If the file is lost, living villagers rebuild it from their own data;
+- what each villager saw or heard, and players' witnessed deeds, in `<world>/livingvillagers/gossip.json`.

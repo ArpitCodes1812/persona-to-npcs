@@ -28,7 +28,7 @@ async function chat(url: string, key: string, body: Record<string, unknown>, tim
 
 /**
  * OpenRouter (OpenAI-compatible). Default model: the best free NVIDIA Nemotron it currently
- * serves. Nemotrons are reasoning models, so reasoning is kept low and out of the reply.
+ * serves. Nemotrons are reasoning models; reasoning is switched off for these short lines.
  */
 class OpenRouter implements LlmProvider {
   name = 'openrouter' as const;
@@ -53,8 +53,10 @@ class OpenRouter implements LlmProvider {
         model: m.id,
         messages,
         temperature: opts.temperature,
-        max_tokens: 1200, // reasoning tokens count too; the line itself is short
-        reasoning: { effort: 'low', exclude: true },
+        max_tokens: 400,
+        // One line of dialogue needs no thinking. Nemotron's free endpoints don't take
+        // reasoning_effort, so switch reasoning off outright (it was eating the whole budget).
+        reasoning: { enabled: false, exclude: true },
         ...(m.params.includes('response_format') ? { response_format: { type: 'json_object' } } : {}),
       },
       opts.timeoutMs,

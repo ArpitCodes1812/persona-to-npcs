@@ -2,12 +2,13 @@
 
 Every Minecraft villager gets a persona, a family and a memory, automatically. No setup.
 
-> Live site: _coming in M2_
+> **Live site:** https://persona-to-npcs.vercel.app · API health: https://persona-to-npcs.vercel.app/api/health
 
 ## Status
 
 - **M1 (done):** automatic traits, family tracking from real breeding events, the relative-breeding block, zombie infection/curing that keeps identity, deaths, bell-based neighbours. Works with no AI and no web API.
-- M2–M5: reactions and memory, gossip, names/backstories, web pages, release.
+- **M2 (done):** reactions and memory. Rules in the plugin decide instantly; the API (Next.js on Vercel) writes the line with OpenRouter, with template fallback.
+- M3–M5: witnesses and gossip, names/backstories and web pages, release.
 
 ## Web API (Next.js on Vercel)
 

@@ -1,4 +1,4 @@
-import { react } from '@/core/engine';
+import { LINE_BUDGET_MS, react } from '@/core/engine';
 import { getLlm, Templates } from '@/core/llm';
 import { reactInputSchema } from '@/core/schema';
 import { allowLlm, json, preflight } from '../_lib/http';
@@ -23,9 +23,12 @@ export async function POST(request: Request) {
     return json({ error: 'invalid request', issues: parsed.error.issues.slice(0, 10) }, 400);
   }
   try {
-    const input = { ...parsed.data, now: parsed.data.now ?? Date.now() };
+    const { budgetMs, ...rest } = parsed.data;
+    const input = { ...rest, now: rest.now ?? Date.now() };
     const llm = allowLlm(request) ? getLlm() : new Templates();
-    return json(await react(input, llm));
+    // Leave ~300 ms for the round trip so the caller gets an answer before it gives up.
+    const budget = Math.min(LINE_BUDGET_MS, (budgetMs ?? LINE_BUDGET_MS) - 300);
+    return json(await react(input, llm, budget));
   } catch (err) {
     return json({ error: (err as Error).message }, 500);
   }

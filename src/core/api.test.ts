@@ -47,4 +47,16 @@ describe('API', () => {
     const body = await (await GET()).json();
     expect(body).toMatchObject({ ok: true, llm: { provider: 'templates', model: null } });
   });
+
+  it('accepts a caller time budget and rejects silly ones', async () => {
+    expect((await post({ ...valid, budgetMs: 4500 })).status).toBe(200);
+    expect((await post({ ...valid, budgetMs: 50 })).status).toBe(400);
+    expect((await post({ ...valid, budgetMs: 60000 })).status).toBe(400);
+  });
+
+  it('GET /api/health?check=llm explains when there is no key', async () => {
+    const body = await (await GET(new Request('http://x/api/health?check=llm'))).json();
+    expect(body.llmCheck).toMatchObject({ ok: false });
+    expect(body.llmCheck.error).toContain('no AI key');
+  });
 });

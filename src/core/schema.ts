@@ -59,4 +59,6 @@ export const reactInputSchema = z.object({
     })
     .default({ drama: 1, memoryHalfLifeHours: 72 }),
   now: z.number().finite().min(0).optional(),
+  /** How long the caller will wait for the line, in ms. The API answers within it (template if needed). */
+  budgetMs: z.number().int().min(1000).max(9000).optional(),
 });

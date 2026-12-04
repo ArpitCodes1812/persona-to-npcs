@@ -99,7 +99,7 @@ final class ReactionService {
             return;
         }
         UUID pid = pl.getUniqueId(), vid = v.getUniqueId();
-        api.react(p.rules.apiUrl, ApiClient.body(in), p.rules.timeoutSeconds).whenComplete((res, err) -> {
+        api.react(p.rules.apiUrl, ApiClient.body(in, p.rules.timeoutSeconds), p.rules.timeoutSeconds).whenComplete((res, err) -> {
             if (!p.isEnabled()) return;
             String line = d.templateLine();
             String source = "template";
@@ -171,7 +171,7 @@ final class ReactionService {
     void ping(org.bukkit.command.CommandSender s) {
         String url = p.rules.apiUrl;
         LvCommand.msg(s, "Pinging " + url + "/api/health ...");
-        api.health(url, p.rules.timeoutSeconds).whenComplete((res, err) -> Bukkit.getScheduler().runTask(p, () -> {
+        api.health(url, Math.max(12, p.rules.timeoutSeconds)).whenComplete((res, err) -> Bukkit.getScheduler().runTask(p, () -> {
             if (err != null) {
                 Throwable c = err.getCause() != null ? err.getCause() : err;
                 LvCommand.msg(s, "Ping FAILED: " + c);
@@ -185,6 +185,15 @@ final class ReactionService {
                     + " v" + res.get("version").getAsString() + ", LLM " + provider + " / " + model;
             LvCommand.msg(s, text);
             p.getLogger().info(text);
+            if (res.has("llmCheck")) {
+                JsonObject c = res.getAsJsonObject("llmCheck");
+                String check = c.get("ok").getAsBoolean()
+                        ? "AI check OK in " + c.get("ms").getAsLong() + " ms: \"" + c.get("line").getAsString() + "\""
+                        : "AI check failed" + (c.has("ms") ? " after " + c.get("ms").getAsLong() + " ms" : "") + ": "
+                          + c.get("error").getAsString() + " (villagers will use template lines)";
+                LvCommand.msg(s, check);
+                p.getLogger().info(check);
+            }
         }));
     }
 

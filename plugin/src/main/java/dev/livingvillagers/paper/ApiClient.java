@@ -27,6 +27,13 @@ final class ApiClient {
     }
 
     /** The request body: exactly the rules' input. Gameplay data only, no player name or UUID. */
+    /** Body with a time budget: the API answers (with a template if it must) before we give up. */
+    static JsonObject body(ReactionRules.Input in, int timeoutSeconds) {
+        JsonObject o = body(in);
+        o.addProperty("budgetMs", Math.max(1000, Math.min(9000, timeoutSeconds * 1000 - 500)));
+        return o;
+    }
+
     static JsonObject body(ReactionRules.Input in) {
         JsonObject v = new JsonObject();
         v.addProperty("id", in.villagerId());
@@ -87,7 +94,7 @@ final class ApiClient {
     }
 
     CompletableFuture<JsonObject> health(String apiUrl, int timeoutSeconds) {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(trim(apiUrl) + "/api/health"))
+        HttpRequest req = HttpRequest.newBuilder(URI.create(trim(apiUrl) + "/api/health?check=llm"))
                 .timeout(Duration.ofSeconds(timeoutSeconds))
                 .version(versionFor(apiUrl))
                 .header("User-Agent", userAgent)

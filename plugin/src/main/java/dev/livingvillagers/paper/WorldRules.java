@@ -58,7 +58,7 @@ final class WorldRules {
 
         aiEnabled = c.getBoolean("ai.enabled", true);
         apiUrl = c.getString("ai.apiUrl", "https://persona-to-npcs.vercel.app").trim();
-        timeoutSeconds = (int) clamp(c.getInt("ai.timeoutSeconds", 10), 1, 30);
+        timeoutSeconds = (int) clamp(c.getInt("ai.timeoutSeconds", 5), 2, 10);
         maxAiCallsPerMinute = Math.max(0, c.getInt("ai.maxCallsPerMinute", 30));
     }
 

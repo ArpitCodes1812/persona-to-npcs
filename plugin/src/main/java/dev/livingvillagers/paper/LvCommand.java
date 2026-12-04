@@ -157,7 +157,7 @@ final class LvCommand implements TabExecutor {
                 "hit", null, null, p.rules.drama, p.rules.memoryHalfLifeHours, System.currentTimeMillis());
         var local = p.reactions.rules.decide(in);
         msg(s, "Local rules: " + local.reaction() + " + " + local.action() + ". Asking " + p.rules.apiUrl + "/api/react ...");
-        p.reactions.api.react(p.rules.apiUrl, ApiClient.body(in), p.rules.timeoutSeconds).whenComplete((res, err) ->
+        p.reactions.api.react(p.rules.apiUrl, ApiClient.body(in, p.rules.timeoutSeconds), p.rules.timeoutSeconds).whenComplete((res, err) ->
                 org.bukkit.Bukkit.getScheduler().runTask(p, () -> {
                     if (err != null) {
                         msg(s, "testapi FAILED: " + (err.getCause() != null ? err.getCause() : err));
